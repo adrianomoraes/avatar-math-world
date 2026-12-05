@@ -1,0 +1,10 @@
+{
+  "name": "Avatar Math World",
+  "short_name": "Avatar Math",
+  "description": "Jogo educativo de cálculo mental com avatar, shopping e prêmios reais",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f0ff",
+  "theme_color": "#7c4dff",
+  "lang": "pt-BR"
+}
