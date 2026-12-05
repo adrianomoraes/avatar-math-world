@@ -140,10 +140,31 @@ window.AMW = window.AMW || {};
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }
 
+  function sparkleBurst(el, count) {
+    if (!el) return;
+    var p = center(el);
+    var emojis = ['✨', '⭐', '🌟', '💫'];
+    count = count || 8;
+    for (var i = 0; i < count; i++) {
+      var sp = document.createElement('span');
+      sp.className = 'sparkle';
+      sp.textContent = emojis[i % emojis.length];
+      var ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      var dist = 36 + Math.random() * 44;
+      sp.style.left = p.x + 'px';
+      sp.style.top = p.y + 'px';
+      sp.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+      sp.style.setProperty('--dy', (Math.sin(ang) * dist).toFixed(1) + 'px');
+      root().appendChild(sp);
+      (function (s) { setTimeout(function () { s.remove(); }, 750); })(sp);
+    }
+  }
+
   // moedas voando de um elemento até o contador do HUD
   function flyCoins(fromEl, amount, done) {
     var target = document.getElementById('hud-coins');
     if (!fromEl || !target || amount <= 0) { if (done) done(); return; }
+    sparkleBurst(fromEl, 8);
     var from = center(fromEl), to = center(target);
     var count = Math.max(1, Math.min(10, Math.ceil(amount / 3)));
     var finished = 0;
@@ -204,7 +225,7 @@ window.AMW = window.AMW || {};
 
   A.UI = {
     esc: esc, toast: toast, modal: modal, confirm: confirm, pinPad: pinPad, requireParent: requireParent,
-    flyCoins: flyCoins, confetti: confetti, floatText: floatText, coin: coin
+    flyCoins: flyCoins, sparkleBurst: sparkleBurst, confetti: confetti, floatText: floatText, coin: coin
   };
   A.esc = esc;
 })(window.AMW);
