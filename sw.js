@@ -1,4 +1,4 @@
-var CACHE = 'amw-v2';
+var CACHE = 'amw-v3';
 var ASSETS = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './js/storage.js', './js/audio.js', './js/items.js', './js/avatar.js',

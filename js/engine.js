@@ -253,7 +253,7 @@ window.AMW = window.AMW || {};
   // Moedas por questão (tabela de balanceamento do GDD)
   function reward(q, firstTry) {
     var p = A.state.player;
-    if (!firstTry) return { base: 2, bonus: 0, total: 2 };
+    if (!firstTry) return { base: 0, bonus: 0, total: 0 };
     var base = q.tier === 3 ? 15 : (q.tier === 2 ? 10 : 5);
     var bonus = 0;
     var s = p.correctStreak;

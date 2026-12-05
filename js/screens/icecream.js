@@ -18,7 +18,7 @@ window.AMW = window.AMW || {};
       var total = 4;
       var menu = E.icecreamMenu(level);
       var round = { i: 0, coins: 0, xp: 0, perfect: 0, overflow: 0 };
-      var order, step, attempts, given, startT, nextTimeout = null, customer, firstTotal, locked;
+      var order, step, attempts, given, startT, nextTimeout = null, customer, firstTotal, locked, openTotal = false, typed = '';
 
       el.innerHTML =
         '<div class="scene icecream">' +
@@ -65,11 +65,25 @@ window.AMW = window.AMW || {};
       }
 
       function stepTotal() {
-        var opts = E.options({ op: 'addition', answer: order.total, a: 0, b: 0 }, 4);
-        $('#panel').innerHTML =
-          '<div class="ic-q">Quanto deu o pedido? <button class="btn btn-small btn-ghost" id="hintbtn">💡 Dica</button></div>' +
-          '<div class="ic-hint" id="ichint"></div>' +
-          '<div class="ic-opts">' + opts.map(function (v, i) { return '<button class="bubble c' + (i % 3 + 1) + '" data-v="' + v + '">' + money(v) + '</button>'; }).join('') + '</div>';
+        openTotal = round.perfect >= 2 || p.correctStreak >= 3;
+        typed = '';
+        if (openTotal) {
+          var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', 'OK'];
+          $('#panel').innerHTML =
+            '<div class="ic-q">Quanto deu o pedido? <span class="open-badge inline">⌨️ Digite</span> <button class="btn btn-small btn-ghost" id="hintbtn">💡 Dica</button></div>' +
+            '<div class="ic-hint" id="ichint"></div>' +
+            '<div class="numpad compact"><div class="numpad-display" id="ic-disp">R$ <span class="np-ph">?</span></div>' +
+            '<div class="numpad-grid">' + keys.map(function (k) {
+              var cls = k === 'OK' ? 'numpad-key ok' : (k === '⌫' ? 'numpad-key del' : 'numpad-key');
+              return '<button class="' + cls + '" data-nk="' + k + '">' + (k === 'OK' ? '✓' : k) + '</button>';
+            }).join('') + '</div></div>';
+        } else {
+          var opts = E.options({ op: 'addition', answer: order.total, a: 0, b: 0 }, 4);
+          $('#panel').innerHTML =
+            '<div class="ic-q">Quanto deu o pedido? <button class="btn btn-small btn-ghost" id="hintbtn">💡 Dica</button></div>' +
+            '<div class="ic-hint" id="ichint"></div>' +
+            '<div class="ic-opts">' + opts.map(function (v, i) { return '<button class="bubble c' + (i % 3 + 1) + '" data-v="' + v + '">' + money(v) + '</button>'; }).join('') + '</div>';
+        }
         startT = Date.now();
         $('#hintbtn').onclick = showTotalHint;
       }
@@ -80,27 +94,38 @@ window.AMW = window.AMW || {};
         h.classList.add('show');
       }
 
-      function onTotal(btn) {
+      function onTotal(btn, val) {
         if (locked) return;
-        var v = +btn.getAttribute('data-v');
+        var v = val != null ? val : +btn.getAttribute('data-v');
         var expr = E.orderExpression(order, level);
         if (v === order.total) {
           locked = true;
           var first = attempts === 0;
           E.record('addition', first, Date.now() - startT);
           firstTotal = first;
-          btn.classList.add('right');
+          if (btn) btn.classList.add('right');
           A.Sound.play('correct');
           avatar('win');
-          var res = A.Eco.earn(first ? (level <= 1 ? 5 : 10) : 2, 'Sorveteria: pedido');
-          gain(btn, res);
+          if (first) {
+            var res = A.Eco.earn(level <= 1 ? 5 : 10, 'Sorveteria: pedido');
+            gain(btn, res);
+          } else {
+            A.HUD.update();
+          }
           setTimeout(stepChange, 1100);
         } else {
           attempts++;
           if (attempts === 1) E.recordMistake('Pedido: ' + expr);
           A.Sound.play('wrong');
-          btn.classList.add('wrong'); btn.disabled = true;
-          setTimeout(function () { btn.classList.add('gone'); }, 350);
+          if (btn) {
+            btn.classList.add('wrong');
+            if (!openTotal) {
+              btn.disabled = true;
+              setTimeout(function () { btn.classList.add('gone'); }, 350);
+            } else {
+              setTimeout(function () { btn.classList.remove('wrong'); }, 450);
+            }
+          }
           avatar('oops');
           showTotalHint();
         }
@@ -158,11 +183,15 @@ window.AMW = window.AMW || {};
           E.record('subtraction', first, Date.now() - startT);
           A.Sound.play('correct');
           avatar('win');
-          var amount = first ? (level <= 1 ? 5 : 10) : 2;
+          var amount = first ? (level <= 1 ? 5 : 10) : 0;
           var tip = first && firstTotal;
           if (tip) { amount += 5; round.perfect++; }
-          var res = A.Eco.earn(amount, 'Sorveteria: troco' + (tip ? ' + gorjeta' : ''));
-          gain($('#give'), res);
+          if (amount > 0) {
+            var res = A.Eco.earn(amount, 'Sorveteria: troco' + (tip ? ' + gorjeta' : ''));
+            gain($('#give'), res);
+          } else {
+            A.HUD.update();
+          }
           $('#bubble').innerHTML = '<div class="ob-title">' + (tip ? 'Obrigado! Toma uma gorjeta! 🤩' : 'Obrigado! 😋') + '</div>';
           $('#cust').classList.add('happy');
           if (tip) A.UI.floatText($('#cust'), 'Gorjeta! +5', 'gold');
@@ -218,6 +247,22 @@ window.AMW = window.AMW || {};
       }
 
       $('#panel').addEventListener('click', function (e) {
+        var nk = e.target.closest('[data-nk]');
+        if (nk && step === 1 && openTotal && !locked) {
+          var k = nk.getAttribute('data-nk');
+          A.Sound.play('click');
+          if (k === '⌫') typed = typed.slice(0, -1);
+          else if (k === 'OK') {
+            if (typed) {
+              var disp = $('#ic-disp');
+              onTotal(disp, parseInt(typed, 10));
+              if (!locked) typed = '';
+            }
+          } else if (typed.length < 3) typed += k;
+          var d = $('#ic-disp');
+          if (d) d.innerHTML = 'R$ ' + (typed || '<span class="np-ph">?</span>');
+          return;
+        }
         var b = e.target.closest('.bubble');
         if (b && !b.disabled && step === 1) { onTotal(b); return; }
         var n = e.target.closest('.note-btn');
