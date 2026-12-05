@@ -1,7 +1,7 @@
-var CACHE = 'amw-v4';
+var CACHE = 'amw-v5';
 var ASSETS = [
   './', './index.html', './styles.css', './manifest.webmanifest',
-  './js/storage.js', './js/audio.js', './js/items.js', './js/avatar.js',
+  './js/storage.js', './js/cloud.js', './js/audio.js', './js/items.js', './js/avatar.js',
   './js/engine.js', './js/ui.js', './js/app.js',
   './js/screens/onboarding.js', './js/screens/hub.js', './js/screens/school.js',
   './js/screens/icecream.js', './js/screens/shop.js', './js/screens/home.js',

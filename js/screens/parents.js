@@ -198,9 +198,15 @@ window.AMW = window.AMW || {};
 
     /* ---------- Ajustes / backup ---------- */
     function tAccount() {
+      var cs = A.Cloud ? A.Cloud.getStatus() : { state: 'idle' };
+      var key = A.Cloud ? A.Cloud.currentKey() : '';
       return '<div class="pp-form">' +
         '<label>Nome da criança <input class="input" id="a-name" maxlength="16" value="' + A.esc(p.name) + '"></label>' +
-        '<button class="btn btn-blue" data-pp="save-name">Salvar nome</button>' +
+        '<label>Código da família (opcional) <input class="input" id="a-code" maxlength="16" value="' + A.esc(s.familyCode || '') + '"></label>' +
+        '<button class="btn btn-blue" data-pp="save-name">Salvar nome e código</button>' +
+        '<h3>☁️ Sincronização na nuvem</h3>' +
+        '<p class="pp-help">Perfil: <code>' + A.esc(key || '—') + '</code> · Status: <b>' + (cs.state === 'ok' ? '✅ Sincronizado' : cs.state === 'error' ? '⚠️ ' + A.esc(cs.error) : '⏳ Aguardando') + '</b></p>' +
+        '<div class="pp-btnrow"><button class="btn btn-green" data-pp="cloud-sync">☁️ Sincronizar agora</button><button class="btn btn-ghost" data-pp="switch-profile">🔄 Trocar perfil</button></div>' +
         '<h3>Segurança</h3>' +
         '<button class="btn btn-blue" data-pp="change-pin">🔐 Trocar PIN</button>' +
         (c.pinIsDefault ? '<p class="pp-help warn">Você ainda está usando o PIN padrão 1234.</p>' : '') +
@@ -288,7 +294,23 @@ window.AMW = window.AMW || {};
           A.Store.sanitize(); A.save(); A.UI.toast('Salvo ✅'); draw(); break;
         case 'save-name':
           var nm = body.querySelector('#a-name').value.trim();
-          if (nm) { p.name = nm; A.save(); A.UI.toast('Salvo ✅'); }
+          var fc = body.querySelector('#a-code').value.trim();
+          if (nm) { p.name = nm; s.familyCode = fc; A.save(); if (A.Cloud) A.Cloud.pushNow(); A.UI.toast('Salvo ✅'); draw(); }
+          break;
+        case 'cloud-sync':
+          if (A.Cloud) {
+            A.UI.toast('Sincronizando... ☁️');
+            A.Cloud.pushNow().then(function (ok) { A.UI.toast(ok ? '✅ Sincronizado na nuvem!' : '⚠️ Não foi possível sincronizar'); draw(); });
+          }
+          break;
+        case 'switch-profile':
+          A.UI.confirm('Trocar de perfil?', '<p>O progresso atual já está salvo na nuvem. Você voltará à tela inicial para entrar com outro nome.</p>', 'Trocar', 'Cancelar').then(function (ok) {
+            if (!ok) return;
+            if (A.Cloud) A.Cloud.pushNow();
+            A.Store.reset();
+            close();
+            location.hash = '';
+          });
           break;
         case 'change-pin':
           A.UI.pinPad({ title: '🔐 Novo PIN', subtitle: 'Digite o novo PIN' }).then(function (p1) {

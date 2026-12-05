@@ -54,6 +54,8 @@ window.AMW.registerScreen = function (name, obj) { window.AMW._screens[name] = o
     return {
       version: 1,
       createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      familyCode: '',
       onboarded: false,
       player: {
         name: '',
@@ -154,13 +156,13 @@ window.AMW.registerScreen = function (name, obj) { window.AMW._screens[name] = o
       return s;
     },
 
-    replace: function (obj) {
+    replace: function (obj, opts) {
       if (!obj || !obj.player || !obj.parentConfig) throw new Error('Backup inválido');
       fill(obj, defaultState());
       A.state = obj;
       Store.sanitize();
       Store.dailyCheck();
-      Store.save();
+      Store.save(opts);
     },
 
     sanitize: function () {
@@ -173,8 +175,11 @@ window.AMW.registerScreen = function (name, obj) { window.AMW._screens[name] = o
       if (!Array.isArray(c.tables) || !c.tables.length) c.tables = [2, 5, 10];
     },
 
-    save: function () {
+    save: function (opts) {
+      opts = opts || {};
+      if (!opts.skipCloudPush) A.state.updatedAt = new Date().toISOString();
       writeRaw(JSON.stringify(A.state));
+      if (!opts.skipCloudPush && A.Cloud) A.Cloud.schedulePush();
     },
 
     reset: function () {

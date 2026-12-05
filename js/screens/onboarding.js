@@ -9,6 +9,7 @@ window.AMW = window.AMW || {};
       var cfg = JSON.parse(JSON.stringify(p.avatarConfig));
       var step = 1;
       var name = p.name || '';
+      var familyCode = A.state.familyCode || '';
 
       function freeOf(cat) { return A.Items.inCat(cat).filter(function (i) { return i.price === 0; }); }
 
@@ -21,16 +22,47 @@ window.AMW = window.AMW || {};
             '<div class="onb-hero">' + A.Avatar.figure(cfg, { mood: 'win' }) + '</div>' +
             '<p class="onb-text">Olá! Bem-vinda à cidade onde <b>contas viram moedas</b>! 🪄<br>Qual é o seu nome?</p>' +
             '<input id="onb-name" class="input big" maxlength="16" autocomplete="off" autocapitalize="words" placeholder="Seu nome" value="' + A.esc(name) + '">' +
+            '<input id="onb-code" class="input" maxlength="16" autocomplete="off" placeholder="Código da família (opcional, p/ sincronizar)" value="' + A.esc(familyCode) + '">' +
             '<button class="btn btn-green btn-xl" id="onb-next">Continuar ➜</button>' +
             '</div></div>';
           var inp = el.querySelector('#onb-name');
-          el.querySelector('#onb-next').onclick = function () {
+          var codeInp = el.querySelector('#onb-code');
+          var nextBtn = el.querySelector('#onb-next');
+          nextBtn.onclick = function () {
             name = inp.value.trim();
+            familyCode = codeInp.value.trim();
             if (!name) { inp.classList.add('shake'); setTimeout(function () { inp.classList.remove('shake'); }, 500); inp.focus(); return; }
             A.Sound.play('click');
-            step = 2; draw();
+            if (A.Cloud) {
+              nextBtn.disabled = true;
+              nextBtn.textContent = 'Buscando... ☁️';
+              var key = A.Cloud.makeKey(name, familyCode);
+              A.Cloud.fetchByKey(key).then(function (row) {
+                if (row && row.data && row.data.onboarded) {
+                  A.UI.confirm('Bem-vinda de volta, ' + A.esc(row.data.player.name) + '! 🎉',
+                    '<p class="big-center">Encontramos seu progresso na nuvem:<br><b>' + (row.data.player.coins || 0) + '</b> ' + A.UI.coin() + ' · Nível ' + (row.data.player.level || 1) + '</p><p class="center">Quer continuar de onde parou?</p>',
+                    'Sim, continuar!', 'Começar novo'
+                  ).then(function (ok) {
+                    if (ok) {
+                      A.Store.replace(row.data, { skipCloudPush: true });
+                      A.Sound.play('levelup');
+                      A.go('hub');
+                    } else {
+                      step = 2; draw();
+                    }
+                  });
+                } else {
+                  step = 2; draw();
+                }
+              }).catch(function () {
+                step = 2; draw();
+              });
+            } else {
+              step = 2; draw();
+            }
           };
-          inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') el.querySelector('#onb-next').click(); });
+          inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') nextBtn.click(); });
+          codeInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') nextBtn.click(); });
           return;
         }
 
@@ -76,10 +108,12 @@ window.AMW = window.AMW || {};
         el.querySelector('#onb-back').onclick = function () { step = 1; draw(); };
         el.querySelector('#onb-done').onclick = function () {
           p.name = name;
+          A.state.familyCode = familyCode;
           p.avatarConfig = cfg;
           A.state.onboarded = true;
           A.Eco.earn(50, 'Presente de boas-vindas', { bypassCap: true, noMultiplier: true });
           A.save();
+          if (A.Cloud) A.Cloud.pushNow();
           A.Sound.play('levelup');
           A.UI.confetti(70);
           A.go('hub');

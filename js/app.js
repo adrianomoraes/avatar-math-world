@@ -161,11 +161,15 @@ window.AMW = window.AMW || {};
     document.addEventListener('dblclick', function (e) { e.preventDefault(); });
 
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden && A.Store.dailyCheck()) HUD.update();
+      if (!document.hidden) {
+        if (A.Store.dailyCheck()) HUD.update();
+        if (A.Cloud) A.Cloud.pullIfNewer();
+      }
     });
 
     window.addEventListener('hashchange', route);
     route();
+    if (A.Cloud) A.Cloud.pullIfNewer();
 
     if (!A.Store.isStorageOk()) {
       A.UI.toast('⚠️ O navegador não está deixando salvar (modo privado?). O progresso pode se perder.', 5000);
