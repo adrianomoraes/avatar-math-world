@@ -1,5 +1,7 @@
 /* Avatar Math World — persistência, estado e economia de moedas */
 window.AMW = window.AMW || {};
+window.AMW._screens = window.AMW._screens || {};
+window.AMW.registerScreen = function (name, obj) { window.AMW._screens[name] = obj; };
 (function (A) {
   'use strict';
 

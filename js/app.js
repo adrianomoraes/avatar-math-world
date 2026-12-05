@@ -2,7 +2,7 @@
 window.AMW = window.AMW || {};
 (function (A) {
   'use strict';
-  var screens = {};
+  var screens = A._screens = A._screens || {};
   var cleanup = null;
   var current = null;
 
